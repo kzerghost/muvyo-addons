@@ -3,9 +3,9 @@
   "min_mv_version": "3.14.0",
   "id": "kzerghost.dian-browser-worker-pilot",
   "name": "癫影每日大包解锁",
-  "version": "0.4.7",
+  "version": "0.4.8",
   "author": "kzerghost",
-  "description": "0.4.7 Beta · 本地每日最多五包，支持只读检查、严格免费单包测试和 Browserless 连接测试。",
+  "description": "本地或 Browserless 自动运行，每日最多五包。支持云端 Profile、单独授权的 Telegram 登录和单包测试。",
   "entry": "main.js",
   "permissions": {
     "domains": [
@@ -26,7 +26,7 @@
   "config": [
     {
       "key": "website",
-      "label": "邮箱登录入口",
+      "label": "网站入口",
       "type": "select",
       "required": true,
       "default": "https://m.dian115.com",
@@ -40,28 +40,28 @@
           "label": "madow.tv"
         }
       ],
-      "help": "邮箱登录使用此入口；Telegram登录使用机器人当前的m.dian115.com入口。两入口核对同一账号及每日次数。"
+      "help": "用于本地邮箱或云端 Profile。Telegram 登录固定为 m.dian115.com，两个入口共享账号和台账。"
     },
     {
       "key": "use_telegram",
-      "label": "使用Telegram登录",
+      "label": "本地使用 Telegram 登录",
       "type": "bool",
       "default": "false",
-      "help": "开启后，失效会话通过Muvyo已登录的Telegram获取登录链接，当前使用m.dian115.com；有效会话直接复用。Telegram 登录无法代替大包解锁时的独立验证。"
+      "help": "仅用于本地浏览器。开启后，会话失效时通过 Muvyo 已登录的 Telegram 获取机器人登录链接。云端授权须单独开启。"
     },
     {
       "key": "email",
       "label": "网站登录邮箱",
       "type": "secret",
       "required": false,
-      "help": "关闭Telegram登录时填写。"
+      "help": "仅本地邮箱登录时填写，远程模式不读取。"
     },
     {
       "key": "password",
       "label": "网站登录密码",
       "type": "secret",
       "required": false,
-      "help": "关闭Telegram登录时填写网站密码。"
+      "help": "仅本地邮箱登录时填写，远程模式不读取。"
     },
     {
       "key": "worker_key",
@@ -75,7 +75,7 @@
       "label": "积分消耗后继续解锁",
       "type": "bool",
       "default": "false",
-      "help": "关闭：发现网站扣分或余额减少后，停止当天剩余解锁。开启：仍继续当天剩余额度，并在结果通知中说明积分变化。新设置从下一次运行生效；每日仍最多五包。"
+      "help": "只影响每日任务。首包可能扣分。默认发现扣分或余额减少后停止当天剩余解锁。开启后继续处理剩余额度，仍以每天五包为限。"
     },
     {
       "key": "browser_mode",
@@ -92,7 +92,7 @@
           "label": "Browserless 远程浏览器"
         }
       ],
-      "help": "远程模式仅测试连接，暂停网站任务。不会把本地登录资料交给云服务。切回本地后原每日计划仍可运行。"
+      "help": "本地复用 NAS 浏览器会话。远程使用独立 Profile 或经单独授权的新 Telegram 链接，按云服务套餐计费。"
     },
     {
       "key": "browserless_url",
@@ -103,14 +103,35 @@
     },
     {
       "key": "browserless_token",
-      "label": "Browserless Token（凭据 1）",
+      "label": "Browserless Token",
       "type": "secret",
       "required": false,
-      "help": "选择远程时在此填写一组 Token，保存后不回显。仅手动测试连接时透过执行端使用，可能消耗云服务额度。"
+      "help": "仅填 Browserless API Token，保存后不回显。用于远程连接和远程任务，勿加到服务地址中。"
+    },
+    {
+      "key": "browserless_profile",
+      "type": "text",
+      "label": "Browserless Profile 名称",
+      "required": false,
+      "help": "填写你在 Browserless 已登录并保存的 Profile 名称，如 dian。只读检查需要此项。仅用云端 Telegram 登录时可留空。"
+    },
+    {
+      "key": "browserless_telegram",
+      "type": "bool",
+      "label": "授权云端 Telegram 自动登录",
+      "default": "false",
+      "help": "仅在选择 Browserless 时生效。开启后如未登录，可申请一次新的癫影登录链接并交给云浏览器，Browserless 能接触该链接和登录后的账号数据。不会上传本地 Cookie、网站密码或 Telegram 账号凭据。"
+    },
+    {
+      "key": "single_use_daily_policy",
+      "type": "bool",
+      "label": "按正式规则试一包（可能扣分）",
+      "default": "false",
+      "help": "仅影响「测试解锁一个大包」。默认要求网站保证零积分。开启后接受首包可能扣分，仍核验身份、VIP 和历史，最多提交一次。不会继续补包，不改变每日任务。"
     }
   ],
   "settings": {
-    "description": "先更新 dian-bridge 至 0.4.7，保存后手动运行「检查执行端能力」。测试任务请保持自动运行关闭。单包测试最多提交一次，不能确认零积分就停止，测试当天暂停补包。每日任务按原设置运行，可能扣分。建议时限 300 秒。",
+    "description": "双端需同为 0.4.8。保存后依次运行「检查执行端能力」「测试连接」「测试登录」。自动运行只开启「每日解锁五包」，建议时限 300 秒。每日任务可能扣分。单包测试默认严格免费，开始后当天停止补包。",
     "links": [
       {
         "title": "执行端部署说明",
@@ -141,7 +162,9 @@
         "fields": [
           "browser_mode",
           "browserless_url",
-          "browserless_token"
+          "browserless_token",
+          "browserless_profile",
+          "browserless_telegram"
         ]
       },
       {
@@ -156,7 +179,8 @@
       {
         "title": "解锁设置",
         "fields": [
-          "continue_on_spend"
+          "continue_on_spend",
+          "single_use_daily_policy"
         ]
       }
     ]
@@ -169,7 +193,7 @@
       {
         "id": "daily_unlock",
         "title": "每日解锁五包（与签到、转盘错开）",
-        "description": "本地正式任务，可能扣分。建议与签到、转盘错开并设置 300 秒时限。临时故障最多重试 3 次，出现真人验证或单包测试后当日暂停。",
+        "description": "按所选浏览器自动核验身份、读历史并最多补齐五包。可能扣分。建议避开签到和转盘，时限 300 秒。需要真人验证时停止。",
         "interval_minutes": 1440,
         "retries": 3,
         "kind": "checkin"
@@ -177,44 +201,44 @@
       {
         "id": "check_worker",
         "title": "检查执行端能力",
-        "description": "只核对版本、单包上限、严格免费和当日暂停支持，不启动浏览器。",
-        "kind": "general",
+        "description": "只检查双端版本、浏览器和单包保护能力，不启动浏览器。",
+        "kind": "checkin",
         "interval_minutes": 1440,
         "retries": 0
       },
       {
         "id": "test_connection",
         "title": "测试连接",
-        "description": "检查本地浏览器就绪状态，或用 Browserless 渲染临时测试页。不会访问癫影。",
-        "kind": "general",
+        "description": "手动运行。本地核对服务，远程实际连接 Chromium，不访问癫影，可能消耗 Browserless 额度。",
+        "kind": "checkin",
         "interval_minutes": 1440,
         "retries": 0
       },
       {
         "id": "login_test",
         "title": "测试登录",
-        "description": "仅本地。先核验会话，失效时按登录设置尝试一次。不会解锁。",
-        "kind": "general",
+        "description": "手动运行。在所选浏览器核验账号或按授权登录，不解锁。云端没有 Profile 时需要单独授权 Telegram。",
+        "kind": "checkin",
         "interval_minutes": 1440,
         "retries": 0
       },
       {
         "id": "inspect",
         "title": "只读检查",
-        "description": "仅本地。使用现有会话核对账号、当日历史和未决记录，不发起新登录或解锁。",
-        "kind": "general",
+        "description": "手动运行。复用本地会话或云端 Profile 检查身份和历史，不发 Telegram、不提交。",
+        "kind": "checkin",
         "interval_minutes": 1440,
         "retries": 0
       },
       {
         "id": "single_test",
         "title": "测试解锁一个大包",
-        "description": "仅本地。可能真实提交，最多一次。须有本次零积分保证，目前无保证会停止。当日暂停补包，结果不明只用「只读检查」核对。",
+        "description": "手动运行。默认严格免费。仅在开启「按正式规则试一包」后允许按每日规则尝试，可能扣分。最多一次，测试后当日不补包。",
         "kind": "checkin",
         "interval_minutes": 1440,
         "retries": 0
       }
     ]
   },
-  "release_notes": "0.4.7 Beta 配套 dian-bridge 0.4.7，增加一组 Browserless Token 和独立连接测试。远程无独立授权登录，只能测连接。本地增加登录测试、只读检查、严格免费单包测试。当前无法确认站方提供零扣分保证，单包测试会在提交前停止。测试当日、需要真人验证时暂停补包，提交待核对时禁止重提。旧执行端仅保留原本地每日任务。"
+  "release_notes": "请将插件和执行端一起升级至 0.4.8。修复远程模式下网站任务无法启动的问题。测试连接和业务共用 Chromium WebSocket。远程支持已登录 Profile 或单独授权的 Telegram 自动登录。单包测试保留严格免费默认值，可主动选择接受首包扣分风险。真人验证和未核对的提交均停止。"
 }

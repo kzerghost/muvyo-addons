@@ -1,12 +1,12 @@
 {
  "name": "kzerghost 的 Muvyo 插件",
- "sequence": 3,
+ "sequence": 4,
  "plugins": [
   {
    "id": "kzerghost.dian-browser-worker-pilot",
    "name": "癫影每日大包解锁",
-   "version": "0.4.7",
-   "description": "0.4.7 Beta · 本地每日最多五包，支持只读检查、严格免费单包测试和 Browserless 连接测试。",
+   "version": "0.4.8",
+   "description": "本地或 Browserless 自动运行，每日最多五包。支持云端 Profile、单独授权的 Telegram 登录和单包测试。",
    "author": "kzerghost",
    "path": "plugins/kzerghost.dian-browser-worker-pilot",
    "api": 1
