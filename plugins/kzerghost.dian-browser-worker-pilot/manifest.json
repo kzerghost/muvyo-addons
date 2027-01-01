@@ -3,9 +3,9 @@
   "min_mv_version": "3.14.0",
   "id": "kzerghost.dian-browser-worker-pilot",
   "name": "癫影每日大包解锁",
-  "version": "0.4.5",
+  "version": "0.4.7",
   "author": "kzerghost",
-  "description": "每日解锁最多五包，积分消耗后是否继续可选，失败使用Muvyo官方重试。",
+  "description": "0.4.7 Beta · 本地每日最多五包，支持只读检查、严格免费单包测试和 Browserless 连接测试。",
   "entry": "main.js",
   "permissions": {
     "domains": [
@@ -47,7 +47,7 @@
       "label": "使用Telegram登录",
       "type": "bool",
       "default": "false",
-      "help": "开启后，失效会话通过Muvyo已登录的Telegram获取登录链接，当前使用m.dian115.com；有效会话直接复用。"
+      "help": "开启后，失效会话通过Muvyo已登录的Telegram获取登录链接，当前使用m.dian115.com；有效会话直接复用。Telegram 登录无法代替大包解锁时的独立验证。"
     },
     {
       "key": "email",
@@ -76,10 +76,41 @@
       "type": "bool",
       "default": "false",
       "help": "关闭：发现网站扣分或余额减少后，停止当天剩余解锁。开启：仍继续当天剩余额度，并在结果通知中说明积分变化。新设置从下一次运行生效；每日仍最多五包。"
+    },
+    {
+      "key": "browser_mode",
+      "label": "执行方式",
+      "type": "select",
+      "default": "local",
+      "options": [
+        {
+          "value": "local",
+          "label": "本地 Selenium"
+        },
+        {
+          "value": "browserless",
+          "label": "Browserless 远程浏览器"
+        }
+      ],
+      "help": "远程模式仅测试连接，暂停网站任务。不会把本地登录资料交给云服务。切回本地后原每日计划仍可运行。"
+    },
+    {
+      "key": "browserless_url",
+      "label": "Browserless 服务地址",
+      "type": "url",
+      "default": "https://production-sfo.browserless.io",
+      "help": "默认使用美国西部。只接受 Browserless 的 SFO、LON、AMS 官方 HTTPS 根地址，不要拼接 Token 或接口路径。"
+    },
+    {
+      "key": "browserless_token",
+      "label": "Browserless Token（凭据 1）",
+      "type": "secret",
+      "required": false,
+      "help": "选择远程时在此填写一组 Token，保存后不回显。仅手动测试连接时透过执行端使用，可能消耗云服务额度。"
     }
   ],
   "settings": {
-    "description": "先按“执行端部署说明”部署配套 dian-bridge，再填写执行端地址和访问密码。每天一个解锁任务，单次时限建议300秒；失败由Muvyo每隔1小时最多重试3次。",
+    "description": "先更新 dian-bridge 至 0.4.7，保存后手动运行「检查执行端能力」。测试任务请保持自动运行关闭。单包测试最多提交一次，不能确认零积分就停止，测试当天暂停补包。每日任务按原设置运行，可能扣分。建议时限 300 秒。",
     "links": [
       {
         "title": "执行端部署说明",
@@ -103,6 +134,14 @@
         "title": "执行端",
         "fields": [
           "worker_key"
+        ]
+      },
+      {
+        "title": "浏览器设置",
+        "fields": [
+          "browser_mode",
+          "browserless_url",
+          "browserless_token"
         ]
       },
       {
@@ -130,12 +169,52 @@
       {
         "id": "daily_unlock",
         "title": "每日解锁五包（与签到、转盘错开）",
-        "description": "请与签到、转盘错开整个执行时段。建议单次时限300秒。失败由Muvyo每隔1小时最多重试3次，每次先查历史，只补当天剩余，最多五包。积分变化会写入结果通知。",
+        "description": "本地正式任务，可能扣分。建议与签到、转盘错开并设置 300 秒时限。临时故障最多重试 3 次，出现真人验证或单包测试后当日暂停。",
         "interval_minutes": 1440,
         "retries": 3,
         "kind": "checkin"
+      },
+      {
+        "id": "check_worker",
+        "title": "检查执行端能力",
+        "description": "只核对版本、单包上限、严格免费和当日暂停支持，不启动浏览器。",
+        "kind": "general",
+        "interval_minutes": 1440,
+        "retries": 0
+      },
+      {
+        "id": "test_connection",
+        "title": "测试连接",
+        "description": "检查本地浏览器就绪状态，或用 Browserless 渲染临时测试页。不会访问癫影。",
+        "kind": "general",
+        "interval_minutes": 1440,
+        "retries": 0
+      },
+      {
+        "id": "login_test",
+        "title": "测试登录",
+        "description": "仅本地。先核验会话，失效时按登录设置尝试一次。不会解锁。",
+        "kind": "general",
+        "interval_minutes": 1440,
+        "retries": 0
+      },
+      {
+        "id": "inspect",
+        "title": "只读检查",
+        "description": "仅本地。使用现有会话核对账号、当日历史和未决记录，不发起新登录或解锁。",
+        "kind": "general",
+        "interval_minutes": 1440,
+        "retries": 0
+      },
+      {
+        "id": "single_test",
+        "title": "测试解锁一个大包",
+        "description": "仅本地。可能真实提交，最多一次。须有本次零积分保证，目前无保证会停止。当日暂停补包，结果不明只用「只读检查」核对。",
+        "kind": "checkin",
+        "interval_minutes": 1440,
+        "retries": 0
       }
     ]
   },
-  "release_notes": "任务结果和解锁状态显示失败阶段、错误码及可用的 HTTP 状态和任务编号。刷新解锁状态可补记最近一次失败到插件日志。执行端最低 0.4.4（协议 5），推荐 0.4.5，可在 worker 容器日志按任务编号查询每轮结果。"
+  "release_notes": "0.4.7 Beta 配套 dian-bridge 0.4.7，增加一组 Browserless Token 和独立连接测试。远程无独立授权登录，只能测连接。本地增加登录测试、只读检查、严格免费单包测试。当前无法确认站方提供零扣分保证，单包测试会在提交前停止。测试当日、需要真人验证时暂停补包，提交待核对时禁止重提。旧执行端仅保留原本地每日任务。"
 }

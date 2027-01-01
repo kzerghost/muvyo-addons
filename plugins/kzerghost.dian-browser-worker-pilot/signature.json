@@ -19,12 +19,12 @@
  },
  "payload": {
   "plugin_id": "kzerghost.dian-browser-worker-pilot",
-  "version": "0.4.5",
+  "version": "0.4.7",
   "files": {
-   "README.md": "c43296ce91f147edaebf7f51df3ee60d877c98a3637185325445ccf79d7839a0",
-   "encrypted.json": "6d7977e55ac05d7add4cdfe8ad410905f4c7858a08fc3d7a346fbc31ed15e184",
-   "manifest.json": "282c6252c31892c77997ac33791af6216bbd594d6f7477a8017e393f0e6484f4"
+   "README.md": "f503fd86ea57dca098f8b7324ce366a7064ddca9bcf2f5679c82224c9d5c7cc5",
+   "encrypted.json": "c38dd12ca41cece7578a702679e5aa87d83a20c1c4dcad6aef84e846d4990458",
+   "manifest.json": "8441095803e810cc46c71ed505065dba5fb51054fa4f4708a5f129a384b906cd"
   }
  },
- "signature": "VigPcu3hpkpp1NOKzVmUHW2oeJJg8hJgB0Jrx0VU4DQqabTCY4qKbdMfYB/DAJ6VLwUlUYQfR4d0nqkTBLInBA=="
+ "signature": "Jwt1Vt9+KiPFmaGZ1Lwdf9bIkLyW7EGQCNgw/88ppE+XWgvRKGQzbuy5jAg/JLZj/uOb9HgzKY2N+VdFszD/Dw=="
 }

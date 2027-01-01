@@ -12,20 +12,20 @@ Muvyo 插件负责定时触发、交接登录信息、显示进度和返回通�
 
 | 项目 | 当前配套版本或要求 |
 | --- | --- |
-| Muvyo 插件 | 癫影每日大包解锁 0.4.5 |
+| Muvyo 插件 | 癫影每日大包解锁 0.4.7 |
 | Muvyo | 3.14.0 或以上 |
-| dian-bridge | 最低 0.4.4，推荐 0.4.5，协议 5 |
+| dian-bridge | 最低 0.4.4，推荐 0.4.7，协议 5 |
 | 默认部署文件 | 目录挂载版 r1，数据保存在自己填写的两个宿主机目录 |
 | 运行环境 | 支持 Compose 的 Docker，或 NAS 的容器项目管理器；可以拉取文件中的 Node 与 Selenium Chromium 镜像 |
 | 网络 | Muvyo 能访问执行端的映射端口；执行端能访问所选网站 |
 
-执行端 0.4.4 修复了新版大包列表的详情跳转。0.4.5 另外在 worker 容器日志记录每轮结果。已部署 0.4.4 的用户可先更新插件并继续运行，升级执行端后即可使用 Docker 任务日志。执行端低于 0.4.4 或协议不兼容时，插件会在提交新任务前提示升级。
+0.4.7 Beta 新任务需要同版本执行端。0.4.4 至 0.4.6 只支持原本地每日任务，不提供本版的单包保护。低于 0.4.4 或协议不兼容时，插件提示升级。
 
 ## 1. 下载 Compose 文件
 
-**[下载 compose.yaml](https://raw.githubusercontent.com/kzerghost/muvyo-addons/main/deployment/dian-bridge-0.4.5/compose.yaml)**
+**[下载 compose.yaml](https://raw.githubusercontent.com/kzerghost/muvyo-addons/main/deployment/dian-bridge-0.4.7/compose.yaml)**
 
-也可以[打开仓库中的文件](../deployment/dian-bridge-0.4.5/compose.yaml)，点击 Raw 后保存。请保存为 `compose.yaml`，不要把下载到的网页 HTML 当作 YAML 导入。
+也可以[打开仓库中的文件](../deployment/dian-bridge-0.4.7/compose.yaml)，点击 Raw 后保存。请保存为 `compose.yaml`，不要把下载到的网页 HTML 当作 YAML 导入。
 
 Compose 已包含运行所需的程序，会创建 `dian-bridge` 项目及 worker、browser 两个容器。无需创建额外源码目录、config.json 或初始化容器。
 
@@ -104,6 +104,12 @@ docker compose -f compose.yaml ps
 
 然后按[插件使用说明](DIAN.md)填写网站登录、300秒时限、每日执行时间与通知。
 
+## Browserless 连接测试
+
+选择远程模式仍需原来的两个容器。无需在 Compose 写入 Browserless Token。插件的执行端地址继续指向 NAS。插件「浏览器设置」中的云服务地址默认为 `https://production-sfo.browserless.io`，Token 单独填写。worker 需要能访问选定的 [Browserless 共享节点](https://docs.browserless.io/overview/connection-urls) 的 HTTPS 端口。
+
+仅「测试连接」把 Token 通过加密 RPC 交给 worker。worker 使用 HTTPS 认证头请求固定的临时测试页面，不跟随重定向，也不记录 Token 或响应正文。本次测试可能消耗云服务额度。远程没有独立授权登录时，不执行网站任务。详见[插件使用说明](DIAN.md#先做连接测试)。
+
 ## 登录资料和记录存在哪里
 
 | 宿主机目录（默认值） | 内容 | 更新时如何处理 |
@@ -126,7 +132,7 @@ docker compose -f compose.yaml ps
 
 旧版使用 Docker 命名卷，默认名称为 `dian-bridge_profiles`、`dian-bridge_state`，部分早期配置使用过自定义名称。删除旧容器通常仍会保留这些卷。
 
-使用命名卷的用户可下载 [0.4.5 命名卷版](../deployment/dian-bridge-0.4.5/compose.named-volumes.yaml)，将原项目名、访问密码和两个卷的映射带入新文件。使用前请确认解析出的卷名与原部署一致。
+使用命名卷的用户可下载 [0.4.7 命名卷版](../deployment/dian-bridge-0.4.7/compose.named-volumes.yaml)，将原项目名、访问密码和两个卷的映射带入新文件。使用前请确认解析出的卷名与原部署一致。
 
 **切换到默认目录挂载文件不会复制旧卷内容。** 需要保留登录和台账时，应停机备份并迁移两个卷的完整内容及所有权后再切换；完成核对前保留旧卷。打算彻底全新部署时，也要先确认旧任务结果，再单独清理属于旧项目且没有任何容器引用的卷。不要执行全局卷清理。
 
@@ -138,24 +144,24 @@ worker 根文件系统只读；browser 需要可写运行环境。两个服务�
 
 ## 升级与恢复
 
-### 将已有执行端升级到 0.4.5
+### 将已有执行端升级到 0.4.7
 
 1. 等待当前任务结束，暂时关闭插件的每日自动运行，并保留一份原 Compose。
-2. 下载与当前存储方式相同的 0.4.5 Compose。把原项目名、`DIAN_ACCESS_PASSWORD`、端口映射，以及原 `profiles` 和 `state` 路径或卷映射填入新文件。
+2. 下载与当前存储方式相同的 0.4.7 Compose。把原项目名、`DIAN_ACCESS_PASSWORD`、端口映射，以及原 `profiles` 和 `state` 路径或卷映射填入新文件。
 3. 替换原项目的 Compose 并重建容器。群晖可在 Container Manager 中更新并重建原项目。命令行可在原项目目录执行 `docker compose -f compose.yaml up -d`。普通重启仍会运行旧容器内的程序。
-4. 检查两个服务均健康。打开 `http://NAS地址:8788/health`，按实际端口查看 `version` 为 `0.4.5`、`protocol` 为 `5`。在 Muvyo 刷新仓库、更新插件并恢复每日自动运行。原登录会话、任务和防重复记录会通过持久存储复用。
+4. 检查两个服务均健康。打开 `http://NAS地址:8788/health`，按实际端口查看 `version` 为 `0.4.7`、`protocol` 为 `5`。在 Muvyo 刷新仓库、更新插件，先保留每日计划关闭。原登录会话、任务和防重复记录会通过持久存储复用。完成手动测试后，再按需恢复原计划。
 
 ### 验证升级提示和日志
 
-如果想在更新容器前核对提示，先在 Muvyo 刷新仓库并更新插件到 0.4.5，再点「解锁状态」的「刷新」。执行端为 0.4.3 时会显示当前版本和升级指引。执行端已是 0.4.4 时会显示可运行，并提示更新后可查询 Docker 任务日志。刷新状态即可完成这一步，无需运行解锁任务。
+打开「解锁状态」并刷新，再手动运行「检查执行端能力」。应显示单包上限 1 次、严格免费、当日暂停。若只升级了插件，测试任务会提示升级执行端，不会调用原每日任务。
 
-重建原项目后，再刷新「解锁状态」，核对当前执行端为 0.4.5。下一次任务完成后，可以在 worker 容器日志中查看 `dian_job_finished`。如果任务失败，任务结果和「解锁状态」会显示原因和错误码。已建立 worker 任务的失败可用同一个任务编号对照两处记录。刷新「解锁状态」后，也可以在 Muvyo 的插件日志中查看补记的失败。
+重建原项目后，再刷新「解锁状态」，核对当前执行端为 0.4.7。下一次任务完成后，可以在 worker 容器日志中查看 `dian_job_finished`。如果任务失败，任务结果和「解锁状态」会显示原因和错误码。已建立 worker 任务的失败可用同一个任务编号对照两处记录。刷新「解锁状态」后，也可以在 Muvyo 的插件日志中查看补记的失败。
 
 ### 恢复与故障记录
 
-执行端如需回退，可使用备份的原 Compose 重建，保留同一份数据和访问密码。插件 0.4.5 仍可连接 [0.4.4 执行端](../deployment/dian-bridge-0.4.4/)。
+如需回退，先停止所有计划并确认没有结果待核对。旧执行端不识别新版的当日暂停标记。请在测试日结束后再恢复原 Compose，保留原有数据和访问密码。
 
-执行端 0.4.5 的每轮结果会写入 worker 容器日志。可在 Container Manager 里打开 `dian-bridge-worker-1` 的日志，或在原项目目录执行 `docker compose -f compose.yaml logs --tail=50 worker`，按插件显示的任务编号筛选。日志只记录诊断字段，包括错误码、阶段、可用的 HTTP 状态、提交状态和计数。连接或认证失败时，优先看 Muvyo 的任务结果，因为请求可能尚未建立 worker 任务。
+执行端 0.4.7 的每轮结果会写入 worker 容器日志。可在 Container Manager 里打开 `dian-bridge-worker-1` 的日志，或在原项目目录执行 `docker compose -f compose.yaml logs --tail=50 worker`，按插件显示的任务编号筛选。日志只记录诊断字段，包括错误码、阶段、可用的 HTTP 状态、提交状态和计数。连接或认证失败时，优先看 Muvyo 的任务结果，因为请求可能尚未建立 worker 任务。
 
 宿主重试时会先查旧任务与网站历史，请保留 `state`。插件版本恢复与执行端独立，普通仓库安装不支持直接降级插件。
 
